@@ -10,6 +10,7 @@ public sealed class LhmSensorSource : ISensorSource
     {
         IsCpuEnabled = true,
         IsGpuEnabled = true,
+        IsMemoryEnabled = true,
         IsMotherboardEnabled = true,
         IsControllerEnabled = true,
         IsStorageEnabled = true,
@@ -44,7 +45,10 @@ public sealed class LhmSensorSource : ISensorSource
         hardware.Update();
         foreach (var subHardware in hardware.SubHardware)
             Collect(subHardware, readings);
-        foreach (var sensor in hardware.Sensors)
+        var sensors = hardware.Sensors;
+        var hasDedicatedMemory = sensors.Any(sensor => sensor.SensorType == SensorType.SmallData &&
+            sensor.Name == "D3D Dedicated Memory Used" && sensor.Value is { } used && float.IsFinite(used));
+        foreach (var sensor in sensors)
         {
             if (sensor.Value is not { } value || !float.IsFinite(value))
                 continue;
@@ -52,14 +56,14 @@ public sealed class LhmSensorSource : ISensorSource
                 continue;
             if (!infos.TryGetValue(sensor, out var info))
             {
-                info = new SensorInfo(sensor.Identifier.ToString(), sensor.Name, hardware.Name, Kind(sensor.SensorType));
+                info = new SensorInfo(sensor.Identifier.ToString(), sensor.Name, hardware.Name, Kind(sensor, hasDedicatedMemory));
                 infos[sensor] = info;
             }
             readings.Add(new(info, value));
         }
     }
 
-    static SensorKind Kind(SensorType type) => type switch
+    static SensorKind Kind(ISensor sensor, bool hasDedicatedMemory) => sensor.SensorType switch
     {
         SensorType.Temperature => SensorKind.Temperature,
         SensorType.Fan => SensorKind.Fan,
@@ -68,6 +72,10 @@ public sealed class LhmSensorSource : ISensorSource
         SensorType.Power => SensorKind.Power,
         SensorType.Clock => SensorKind.Clock,
         SensorType.Voltage => SensorKind.Voltage,
+        SensorType.Data when sensor.Hardware.HardwareType == HardwareType.Memory &&
+            sensor.Hardware.Identifier.ToString() == "/ram" && sensor.Name == "Memory Used" => SensorKind.SystemMemory,
+        SensorType.SmallData when sensor.Name is "D3D Dedicated Memory Used" or "D3D Shared Memory Used" => SensorKind.GpuMemory,
+        SensorType.SmallData when sensor.Name == "GPU Memory Used" && !hasDedicatedMemory => SensorKind.GpuMemory,
         _ => SensorKind.Other,
     };
 

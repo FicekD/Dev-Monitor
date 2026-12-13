@@ -3,6 +3,7 @@
 A small personal dashboard that lives in the system tray. It shows
 
 - How much of the Claude 5-hour and weekly limits is used and when they reset
+- Codex usage limits and reset times for the local Codex installation
 - How many GitHub Actions minutes are left this month
 - Long-term history of hardware temperatures and fan speeds.
 

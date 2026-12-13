@@ -1,10 +1,10 @@
 using Avalonia.Controls;
 using Avalonia.Layout;
-using DevMonitor.App.Claude;
 using DevMonitor.App.GitHub;
 using DevMonitor.App.Hardware;
 using DevMonitor.App.Dashboard;
 using DevMonitor.App.Configuration;
+using DevMonitor.App.Usage;
 
 namespace DevMonitor.App.Shell;
 
@@ -15,7 +15,7 @@ public static class Pages
     public static readonly IReadOnlyList<PageDefinition> Main =
     [
         new("dashboard", "Dashboard", "IconDashboard", services => new DashboardPage(services)),
-        new("claude", "Claude", "IconClaude", services => new ClaudePage(services)),
+        new("llm", "LLM", "IconLlm", services => new LlmPage(services)),
         new("github", "GitHub Actions", "IconActions", services => new GitHubPage(services)),
         new("hardware", "Hardware", "IconHardware", services => new HardwarePage(services)),
     ];

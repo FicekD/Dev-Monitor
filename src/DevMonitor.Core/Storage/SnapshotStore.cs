@@ -1,26 +1,34 @@
 using System.Text.Json;
 using DevMonitor.Core.Claude;
+using DevMonitor.Core.Codex;
 using DevMonitor.Core.GitHub;
 using Microsoft.Data.Sqlite;
 
 namespace DevMonitor.Core.Storage;
 
-public readonly record struct ClaudePoint(DateTimeOffset Time, double? FiveHour, double? SevenDay);
+public readonly record struct UsagePoint(DateTimeOffset Time, double? Primary, double? Secondary);
 
 public readonly record struct GitHubPoint(DateTimeOffset Time, double Amount);
 
 public sealed class SnapshotStore(Database database)
 {
-    public IReadOnlyList<ClaudePoint> ClaudeHistory(DateTimeOffset from, DateTimeOffset to, int points = 1000)
+    public IReadOnlyList<UsagePoint> ClaudeHistory(DateTimeOffset from, DateTimeOffset to, int points = 1000) =>
+        UsageHistory("claude_snapshots", "five_hour", "seven_day", Collector.ClaudeInterval, from, to, points);
+
+    public IReadOnlyList<UsagePoint> CodexHistory(DateTimeOffset from, DateTimeOffset to, int points = 1000) =>
+        UsageHistory("codex_snapshots", "primary_used", "secondary_used", Collector.CodexInterval, from, to, points);
+
+    IReadOnlyList<UsagePoint> UsageHistory(string table, string primary, string secondary, TimeSpan interval,
+        DateTimeOffset from, DateTimeOffset to, int points)
     {
-        var bucket = Math.Max((long)Collector.ClaudeInterval.TotalSeconds, (long)(to - from).TotalSeconds / Math.Max(1, points));
+        var bucket = Math.Max((long)interval.TotalSeconds, (long)(to - from).TotalSeconds / Math.Max(1, points));
         using var connection = database.Open();
         using var command = Database.Command(connection, $"""
-            SELECT ts / {bucket} * {bucket} AS bucket, MAX(five_hour), MAX(seven_day) FROM claude_snapshots
+            SELECT ts / {bucket} * {bucket} AS bucket, MAX({primary}), MAX({secondary}) FROM {table}
             WHERE ts >= $from AND ts < $to GROUP BY bucket ORDER BY bucket
             """, ("$from", from.ToUnixTimeSeconds()), ("$to", to.ToUnixTimeSeconds()));
         using var reader = command.ExecuteReader();
-        var history = new List<ClaudePoint>();
+        var history = new List<UsagePoint>();
         while (reader.Read())
             history.Add(new(DateTimeOffset.FromUnixTimeSeconds(reader.GetInt64(0)),
                 reader.IsDBNull(1) ? null : reader.GetDouble(1),
@@ -81,6 +89,30 @@ public sealed class SnapshotStore(Database database)
         double? utilization = reader.IsDBNull(column) ? null : reader.GetDouble(column);
         DateTimeOffset? resetsAt = reader.IsDBNull(column + 1) ? null : DateTimeOffset.FromUnixTimeSeconds(reader.GetInt64(column + 1));
         return utilization is null && resetsAt is null ? null : new(utilization, resetsAt);
+    }
+
+    public void Save(CodexUsage usage)
+    {
+        using var connection = database.Open();
+        Database.Execute(connection, """
+            INSERT OR REPLACE INTO codex_snapshots (ts, primary_used, secondary_used, limits)
+            VALUES ($ts, $primary, $secondary, $limits)
+            """,
+            ("$ts", usage.FetchedAt.ToUnixTimeSeconds()),
+            ("$primary", usage.Main?.Primary?.UsedPercent),
+            ("$secondary", usage.Main?.Secondary?.UsedPercent),
+            ("$limits", JsonSerializer.Serialize(usage.Limits)));
+    }
+
+    public CodexUsage? LatestCodex()
+    {
+        using var connection = database.Open();
+        using var command = Database.Command(connection, "SELECT ts, limits FROM codex_snapshots ORDER BY ts DESC LIMIT 1");
+        using var reader = command.ExecuteReader();
+        return reader.Read()
+            ? new(DateTimeOffset.FromUnixTimeSeconds(reader.GetInt64(0)),
+                JsonSerializer.Deserialize<Dictionary<string, CodexLimit>>(reader.GetString(1)) ?? [])
+            : null;
     }
 
     public void Save(ActionsUsage usage)

@@ -32,6 +32,11 @@ public sealed class Database
             included_amount REAL,
             skus TEXT NOT NULL,
             resets_on TEXT NOT NULL);
+        CREATE TABLE IF NOT EXISTS codex_snapshots (
+            ts INTEGER PRIMARY KEY,
+            primary_used REAL,
+            secondary_used REAL,
+            limits TEXT NOT NULL);
         CREATE TABLE IF NOT EXISTS events (
             id INTEGER PRIMARY KEY,
             ts INTEGER NOT NULL,

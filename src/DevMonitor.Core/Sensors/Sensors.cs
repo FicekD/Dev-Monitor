@@ -1,6 +1,6 @@
 namespace DevMonitor.Core.Sensors;
 
-public enum SensorKind { Temperature, Fan, Control, Load, Power, Clock, Voltage, Other }
+public enum SensorKind { Temperature, Fan, Control, Load, Power, Clock, Voltage, SystemMemory, GpuMemory, Other }
 
 public sealed record SensorInfo(string Key, string Name, string Hardware, SensorKind Kind)
 {
@@ -12,6 +12,8 @@ public sealed record SensorInfo(string Key, string Name, string Hardware, Sensor
         SensorKind.Power => "W",
         SensorKind.Clock => "MHz",
         SensorKind.Voltage => "V",
+        SensorKind.SystemMemory => "GiB",
+        SensorKind.GpuMemory => "MiB",
         _ => "",
     };
 }

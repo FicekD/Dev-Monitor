@@ -32,6 +32,8 @@ public sealed class HardwareChartsView : LiveView
         (SensorKind.Power, "Power", value => $"{value:0.#} W", 0, null),
         (SensorKind.Clock, "Clock speed", value => $"{value:0} MHz", 0, null),
         (SensorKind.Voltage, "Voltage", value => $"{value:0.###} V", null, null),
+        (SensorKind.SystemMemory, "RAM usage", value => $"{value:0.##} GiB", 0, null),
+        (SensorKind.GpuMemory, "GPU memory usage", value => $"{value:0} MiB", 0, null),
         (SensorKind.Other, "Other", value => $"{value:0.##}", null, null),
     ];
 

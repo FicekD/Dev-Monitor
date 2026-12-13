@@ -94,10 +94,17 @@ public partial class App : Application
     void UpdateTray()
     {
         var now = DateTimeOffset.UtcNow;
-        var claude = services!.Collector.Claude;
-        var text = claude.Value?.FiveHour is { Utilization: { } used } window && !claude.IsStale(now)
-            ? $"Claude 5-hour limit {used:0}% used, {Display.ResetsIn(window.ResetsAt, now)}"
-            : "Dev Monitor";
+        var collector = services!.Collector;
+        var lines = new List<string>(2);
+        if (collector.Claude.Value?.FiveHour is { Utilization: { } used } claude && !collector.Claude.IsStale(now))
+            lines.Add($"Claude 5-hour limit {used:0}% used, {Display.ResetsIn(claude.ResetsAt, now)}");
+        var codexLimit = collector.Codex.Value?.Main;
+        if ((codexLimit?.Primary ?? codexLimit?.Secondary) is { } codex && !collector.Codex.IsStale(now))
+        {
+            var reset = codex.ResetsAt is { } at ? $", {Display.ResetsIn(at, now)}" : "";
+            lines.Add($"Codex {codex.Label(codexLimit!.Primary is null ? "secondary" : "primary")} limit {codex.UsedPercent:0}% used{reset}");
+        }
+        var text = lines.Count == 0 ? "Dev Monitor" : string.Join(Environment.NewLine, lines);
         if (tray!.ToolTipText != text)
             tray.ToolTipText = text;
     }

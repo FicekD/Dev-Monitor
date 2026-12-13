@@ -16,6 +16,10 @@ The app only reads the credentials file and never refreshes the token itself. Cl
 
 Polling every 5 minutes is enough.
 
+## Codex usage
+
+Dev Monitor polls the local [Codex App Server](https://developers.openai.com/codex/app-server/#6-rate-limits-chatgpt) every five minutes for the signed-in account's rate limits. It uses the Codex desktop installation, the Codex executable on `PATH`, or the standard Windows npm installation with Node.js on `PATH`. Codex manages sign-in and supplies the usage percentages, window durations, and reset times. The LLM tab shows any additional limits the account reports, and the dashboard and history focus on the main Codex limits.
+
 ## GitHub Actions minutes
 
 The legacy `GET /users/{username}/settings/billing/actions` endpoint, which reported included minutes directly, returns HTTP 410 since the account moved to the new billing platform (checked in November 2026). The app uses the newer endpoint, filtered to the current month:
@@ -32,6 +36,6 @@ Only private repositories count against the allowance. The token is a fine-grain
 
 On Windows the app embeds `LibreHardwareMonitorLib` and reads sensors in-process. There is no separate monitoring program or service. CPU temperature, power and clock sensors require the PawnIO driver, which LibreHardwareMonitor does not ship, and all low-level sensors require the process to run as administrator. Without PawnIO those sensors are simply empty, so the app should say so instead of showing blank graphs. Without administrator rights the CPU temperature reads exactly 0 °C rather than being empty, so zero temperatures are discarded. NVIDIA GPU sensors work without elevation.
 
-LibreHardwareMonitor exposes hundreds of sensors, most of them per-core clocks and voltages. By default the app records temperatures, fan speeds, fan duty and total CPU and GPU load. The selection is configurable.
+LibreHardwareMonitor exposes hundreds of sensors, most of them per-core clocks and voltages. By default the app records temperatures, fan speeds, fan duty, total CPU and GPU load, physical RAM usage, and GPU memory usage where available. Hardware shows dedicated and shared GPU memory when the adapter reports them. The selection is configurable.
 
 On Linux, temperatures and fans are plain files under `/sys/class/hwmon` and can be read without root.

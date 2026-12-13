@@ -31,6 +31,7 @@ static class Display
     {
         SensorKind.Voltage => value.ToString("0.000"),
         SensorKind.Power => value.ToString("0.0"),
+        SensorKind.SystemMemory => value.ToString("0.##"),
         _ => value.ToString("0"),
     };
 

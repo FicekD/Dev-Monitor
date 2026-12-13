@@ -14,7 +14,7 @@
     <FluentTheme>
       <FluentTheme.Palettes>
         <ColorPaletteResources x:Key="Light" Accent="#11707F" RegionColor="#F7F9FB" BaseHigh="#18212B" AltHigh="#F7F9FB" />
-        <ColorPaletteResources x:Key="Dark" Accent="#4BB0BF" RegionColor="#1C232C" BaseHigh="#E3E8ED" AltHigh="#1C232C" />
+        <ColorPaletteResources x:Key="Dark" Accent="#5EEAD4" RegionColor="#161C1D" BaseHigh="#D7DCDC" AltHigh="#161C1D" />
       </FluentTheme.Palettes>
     </FluentTheme>
     <StyleInclude Source="/Theme/Styles.axaml" />

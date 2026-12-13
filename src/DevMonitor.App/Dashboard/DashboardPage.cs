@@ -1,6 +1,7 @@
 using Avalonia;
 using Avalonia.Controls;
 using DevMonitor.App.Claude;
+using DevMonitor.App.Codex;
 using DevMonitor.App.GitHub;
 using DevMonitor.App.Hardware;
 using DevMonitor.App.Shell;
@@ -17,6 +18,7 @@ public sealed class DashboardPage : UserControl
     {
         var usage = new StackPanel { Spacing = SectionGap };
         usage.Children.Add(new ClaudeLimitsView(services, "Claude"));
+        usage.Children.Add(new CodexLimitsView(services, "Codex", detailed: false));
         usage.Children.Add(new ActionsBudgetView(services, "GitHub Actions", detailed: false));
         var temperatures = new TemperaturesView(services);
 

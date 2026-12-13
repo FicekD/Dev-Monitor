@@ -1,4 +1,5 @@
 using DevMonitor.Core.Claude;
+using DevMonitor.Core.Codex;
 using DevMonitor.Core.GitHub;
 using DevMonitor.Core.Sensors;
 using DevMonitor.Core.Storage;
@@ -15,11 +16,13 @@ public sealed class Collector(
 {
     public static readonly TimeSpan SensorInterval = TimeSpan.FromSeconds(5);
     public static readonly TimeSpan ClaudeInterval = TimeSpan.FromMinutes(5);
+    public static readonly TimeSpan CodexInterval = TimeSpan.FromMinutes(5);
     public static readonly TimeSpan GitHubInterval = TimeSpan.FromHours(1);
     static readonly TimeSpan AggregateInterval = TimeSpan.FromMinutes(1);
     static readonly ILogger Log = Serilog.Log.ForContext<Collector>();
 
     readonly SnapshotStore snapshots = new(database);
+    readonly CodexUsageClient codex = new();
     readonly SensorStore sensorStore = new(database);
     volatile ISensorSource? sensors;
     DateTimeOffset lastAggregate = DateTimeOffset.MinValue;
@@ -28,6 +31,7 @@ public sealed class Collector(
     public Settings Settings { get; set; } = settings;
 
     public SourceState<ClaudeUsage> Claude { get; private set; } = new(ClaudeInterval);
+    public SourceState<CodexUsage> Codex { get; private set; } = new(CodexInterval);
     public SourceState<ActionsUsage> GitHub { get; private set; } = new(GitHubInterval);
     public SourceState<IReadOnlyList<SensorReading>> Sensors { get; private set; } = new(SensorInterval);
 
@@ -40,12 +44,15 @@ public sealed class Collector(
     {
         if (snapshots.LatestClaude() is { } lastClaude)
             Claude = Claude with { Value = lastClaude, UpdatedAt = lastClaude.FetchedAt };
+        if (snapshots.LatestCodex() is { } lastCodex)
+            Codex = Codex with { Value = lastCodex, UpdatedAt = lastCodex.FetchedAt };
         if (snapshots.LatestGitHub() is { } lastGitHub)
             GitHub = GitHub with { Value = lastGitHub, UpdatedAt = lastGitHub.FetchedAt };
 
         var loops = new List<Task>
         {
             Loop(ClaudeInterval, PollClaudeAsync, cancellationToken),
+            Loop(CodexInterval, PollCodexAsync, cancellationToken),
             Loop(GitHubInterval, PollGitHubAsync, cancellationToken),
         };
         if (createSensors is not null)
@@ -96,6 +103,23 @@ public sealed class Collector(
         {
             Failed("Claude usage", Claude.Error, exception);
             Claude = Claude.Failed(exception.Message, DateTimeOffset.UtcNow);
+        }
+        Changed?.Invoke();
+    }
+
+    async Task PollCodexAsync(CancellationToken cancellationToken)
+    {
+        try
+        {
+            var usage = await codex.FetchAsync(cancellationToken);
+            snapshots.Save(usage);
+            Recovered("Codex usage", Codex.Error);
+            Codex = Codex.Succeeded(usage, usage.FetchedAt);
+        }
+        catch (Exception exception) when (exception is not OperationCanceledException || !cancellationToken.IsCancellationRequested)
+        {
+            Failed("Codex usage", Codex.Error, exception);
+            Codex = Codex.Failed(exception.Message, DateTimeOffset.UtcNow);
         }
         Changed?.Invoke();
     }

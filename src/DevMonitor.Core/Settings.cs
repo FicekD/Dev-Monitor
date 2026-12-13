@@ -20,7 +20,7 @@ public sealed record Settings
         IncludedSensors.Contains(sensor.Key) || (!ExcludedSensors.Contains(sensor.Key) && IsRecordedByDefault(sensor));
 
     public static bool IsRecordedByDefault(SensorInfo sensor) =>
-        sensor.Kind is SensorKind.Temperature or SensorKind.Fan or SensorKind.Control
+        sensor.Kind is SensorKind.Temperature or SensorKind.Fan or SensorKind.Control or SensorKind.SystemMemory or SensorKind.GpuMemory
         || (sensor.Kind == SensorKind.Load && sensor.Name is "CPU Total" or "GPU Core");
 
     public Settings WithRecorded(SensorInfo sensor, bool recorded)

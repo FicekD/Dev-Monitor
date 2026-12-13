@@ -2,6 +2,7 @@ using System.CommandLine;
 using System.Text;
 using DevMonitor.Core;
 using DevMonitor.Core.Claude;
+using DevMonitor.Core.Codex;
 using DevMonitor.Core.GitHub;
 using DevMonitor.Windows;
 
@@ -17,6 +18,10 @@ static class SourceCommands
         var claude = new Command("claude", "Claude 5-hour and weekly limits") { raw };
         claude.SetAction((result, cancellation) => Claude(result.GetValue(raw), cancellation));
         yield return claude;
+
+        var codex = new Command("codex", "Codex usage limits for the signed-in account");
+        codex.SetAction((_, cancellation) => Codex(cancellation));
+        yield return codex;
 
         var set = new Command("set", "Store a GitHub token in Credential Manager, read from stdin or typed");
         set.SetAction(_ => SetGitHubToken());
@@ -52,6 +57,22 @@ static class SourceCommands
         var usage = await new GitHubActionsClient(Http, new CredentialStore()).FetchAsync(cancellation);
         foreach (var line in Format.GitHub(usage))
             Console.WriteLine(line);
+    }
+
+    static async Task Codex(CancellationToken cancellation)
+    {
+        var usage = await new CodexUsageClient().FetchAsync(cancellation);
+        foreach (var (id, limit) in usage.Limits)
+        {
+            Console.WriteLine(string.IsNullOrWhiteSpace(limit.Name) ? id : limit.Name);
+            foreach (var (label, window) in new[] { ("Primary", limit.Primary), ("Secondary", limit.Secondary) })
+            {
+                if (window is null)
+                    continue;
+                var reset = window.ResetsAt is { } at ? $", resets {at.ToLocalTime():g}" : "";
+                Console.WriteLine($"  {window.Label(label)}: {window.UsedPercent:0}% used{reset}");
+            }
+        }
     }
 
     static void SetGitHubToken()

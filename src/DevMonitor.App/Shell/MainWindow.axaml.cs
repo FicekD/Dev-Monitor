@@ -52,7 +52,8 @@ public partial class MainWindow : Window
             });
         }
 
-        var start = pages.FirstOrDefault(page => page.Key == services.Ui.Page) ?? pages[0];
+        var savedPage = services.Ui.Page is "claude" or "codex" ? "llm" : services.Ui.Page;
+        var start = pages.FirstOrDefault(page => page.Key == savedPage) ?? pages[0];
         buttons[start.Key].IsChecked = true;
     }
 

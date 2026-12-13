@@ -314,7 +314,7 @@
                       BorderThickness="1.5" BorderBrush="{TemplateBinding Swatch}" Background="{TemplateBinding Swatch}"
                       VerticalAlignment="Center">
                 <Path Name="PART_Check" Data="{StaticResource IconCheck}" Stroke="{DynamicResource SheetBrush}" StrokeThickness="2"
-                      StrokeLineCap="Round" StrokeJoin="Round" Width="13" Height="13" Stretch="None"
+                      StrokeLineCap="Round" StrokeJoin="Round" Width="12" Height="12" Stretch="None"
                       HorizontalAlignment="Center" VerticalAlignment="Center" />
               </Border>
               <TextBlock Name="PART_Title" Grid.Column="1" Text="{TemplateBinding Title}" TextTrimming="CharacterEllipsis" />
