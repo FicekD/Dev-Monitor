@@ -39,3 +39,9 @@ On Windows the app embeds `LibreHardwareMonitorLib` and reads sensors in-process
 LibreHardwareMonitor exposes hundreds of sensors, most of them per-core clocks and voltages. By default the app records temperatures, fan speeds, fan duty, total CPU and GPU load, physical RAM usage, and GPU memory usage where available. Hardware shows dedicated and shared GPU memory when the adapter reports them. The selection is configurable.
 
 On Linux, temperatures and fans are plain files under `/sys/class/hwmon` and can be read without root.
+
+## Processes
+
+Processes are grouped by executable name, so a multi-process app such as a browser or an Electron app appears as one row with an instance count. CPU, working set and committed (private) memory come from `System.Diagnostics.Process`. CPU is the change in processor time since the previous sample divided by the elapsed time and the number of logical processors, the same scale as Task Manager's Details tab, so the first sample after starting has no CPU figure. Without administrator rights the processor time of protected and other users' processes cannot be read and counts as zero.
+
+Dedicated video memory per process comes from the `\GPU Process Memory(*)\Dedicated Usage` performance counter, read through PDH with the English counter name so it also works on localized Windows. Instances are named like `pid_1234_luid_0x00000000_0x0000E7B2_phys_0`, one per adapter, and are summed per process. Nothing else exposes per-process video memory without a kernel driver.

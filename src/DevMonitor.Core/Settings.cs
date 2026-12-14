@@ -15,6 +15,7 @@ public sealed record Settings
     public IReadOnlyList<string> ExcludedSensors { get; init; } = [];
     public ThemePreference Theme { get; init; } = ThemePreference.System;
     public int UiScale { get; init; } = 100;
+    public int ProcessRecordingSeconds { get; init; } = 60;
 
     public bool IsRecorded(SensorInfo sensor) =>
         IncludedSensors.Contains(sensor.Key) || (!ExcludedSensors.Contains(sensor.Key) && IsRecordedByDefault(sensor));

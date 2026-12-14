@@ -82,6 +82,7 @@
   <StreamGeometry x:Key="IconCheck">M2,6 L5,9.25 L10,2.75</StreamGeometry>
   <StreamGeometry x:Key="IconActions">M10,2.75 A7.25,7.25 0 1 1 9.99,2.75 Z M8.25,7 L13,10 L8.25,13 Z</StreamGeometry>
   <StreamGeometry x:Key="IconHardware">M8.5,4 A1.5,1.5 0 0 1 11.5,4 V11.2 A3.25,3.25 0 1 1 8.5,11.2 Z M10,8 V13.5</StreamGeometry>
+  <StreamGeometry x:Key="IconProcesses">M4,16 V11 M8,16 V5 M12,16 V9 M16,16 V13</StreamGeometry>
   <StreamGeometry x:Key="IconSettings">M3,6 H17 M3,14 H17 M7,4 V8 M13,12 V16</StreamGeometry>
   <StreamGeometry x:Key="IconLog">M4,4.5 H16 M4,8.5 H16 M4,12.5 H12 M4,16.5 H9</StreamGeometry>
   <StreamGeometry x:Key="IconChevron">M7.5,4.5 L13,10 L7.5,15.5</StreamGeometry>

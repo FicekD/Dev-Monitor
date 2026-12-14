@@ -8,6 +8,13 @@ static class Format
 {
     public static string Time(DateTimeOffset time) => time.ToLocalTime().ToString("yyyy-MM-dd HH:mm:ss");
 
+    public static string Bytes(long? bytes) => bytes switch
+    {
+        null => "-",
+        >= 1L << 30 => $"{bytes / (double)(1L << 30):0.00} GiB",
+        _ => $"{bytes / (double)(1L << 20):0} MiB",
+    };
+
     public static string Age(DateTimeOffset time) => Durations.Short(DateTimeOffset.UtcNow - time) + " ago";
 
     public static string Window(UsageWindow? window)

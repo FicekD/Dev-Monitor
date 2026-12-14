@@ -28,6 +28,10 @@
     <Setter Property="FontSize" Value="12" />
     <Setter Property="Foreground" Value="{DynamicResource InkMutedBrush}" />
   </Style>
+  <Style Selector="TextBlock.caption.selected">
+    <Setter Property="FontWeight" Value="SemiBold" />
+    <Setter Property="Foreground" Value="{DynamicResource InkBrush}" />
+  </Style>
   <Style Selector="TextBlock.numeral">
     <Setter Property="FontFamily" Value="{DynamicResource NumeralFont}" />
     <Setter Property="FontSize" Value="24" />

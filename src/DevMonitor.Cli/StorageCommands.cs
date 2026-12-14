@@ -3,6 +3,7 @@ using System.CommandLine.Parsing;
 using DevMonitor.Core;
 using DevMonitor.Core.Claude;
 using DevMonitor.Core.GitHub;
+using DevMonitor.Core.Processes;
 using DevMonitor.Core.Storage;
 using DevMonitor.Windows;
 
@@ -64,6 +65,7 @@ static class StorageCommands
             new ClaudeUsageClient(SourceCommands.Http, AppPaths.ClaudeCredentials),
             new GitHubActionsClient(SourceCommands.Http, new CredentialStore()),
             () => new LhmSensorSource(),
+            () => new ProcessSampler(new GpuProcessMemory()),
             Settings.Load(AppPaths.Settings));
 
         var gate = new object();
@@ -76,12 +78,14 @@ static class StorageCommands
                     : "-";
                 var github = collector.GitHub.Value is { } actions ? $"${actions.Amount:0.00}" : "-";
                 var recorded = collector.Sensors.Value?.Count(reading => collector.Settings.IsRecorded(reading.Sensor)).ToString() ?? "-";
-                Console.WriteLine($"[{DateTime.Now:HH:mm:ss}] claude {claude} | github {github} | sensors {recorded} recorded");
+                var processes = collector.Processes.Value?.Count.ToString() ?? "-";
+                Console.WriteLine($"[{DateTime.Now:HH:mm:ss}] claude {claude} | github {github} | sensors {recorded} recorded | processes {processes}");
                 foreach (var (name, error) in new[]
                 {
                     ("claude", collector.Claude.Error),
                     ("github", collector.GitHub.Error),
                     ("sensors", collector.Sensors.Error),
+                    ("processes", collector.Processes.Error),
                 })
                     if (error is not null)
                         Console.WriteLine($"           {name}: {error}");
@@ -100,6 +104,7 @@ static class StorageCommands
         Console.WriteLine($"Claude:  {Format.State(collector.Claude)}");
         Console.WriteLine($"GitHub:  {Format.State(collector.GitHub)}");
         Console.WriteLine($"Sensors: {Format.State(collector.Sensors)}");
+        Console.WriteLine($"Processes: {Format.State(collector.Processes)}");
     }
 
     static void Status()
@@ -129,7 +134,7 @@ static class StorageCommands
 
         Console.WriteLine();
         using var connection = database.Open();
-        foreach (var table in new[] { "sensors", "readings", "readings_minute", "readings_hour", "claude_snapshots", "github_snapshots", "events" })
+        foreach (var table in new[] { "sensors", "readings", "readings_minute", "readings_hour", "claude_snapshots", "github_snapshots", "process_samples", "events" })
         {
             using var count = Database.Command(connection, $"SELECT COUNT(*) FROM {table}");
             Console.WriteLine($"{table,-17} {(long)count.ExecuteScalar()!,12:N0} rows");

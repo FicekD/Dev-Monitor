@@ -23,6 +23,13 @@ static class Display
 
     public static string Percent(double? value) => value is { } v ? $"{v:0}%" : "–";
 
+    public static string Bytes(long? bytes) => bytes switch
+    {
+        null => "–",
+        >= 1L << 30 => $"{bytes / (double)(1L << 30):0.00} GiB",
+        _ => $"{bytes / (double)(1L << 20):0} MiB",
+    };
+
     public static string Money(double value) => $"${value:0.00}";
 
     public static string Time(DateTimeOffset time) => time.ToLocalTime().ToString("g");

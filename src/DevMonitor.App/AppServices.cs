@@ -1,6 +1,7 @@
 using DevMonitor.Core;
 using DevMonitor.Core.Claude;
 using DevMonitor.Core.GitHub;
+using DevMonitor.Core.Processes;
 using DevMonitor.Core.Storage;
 using DevMonitor.Windows;
 using Serilog;
@@ -16,6 +17,7 @@ public sealed class AppServices : IDisposable
     public Database Database { get; }
     public SensorStore Sensors { get; }
     public SnapshotStore Snapshots { get; }
+    public ProcessStore Processes { get; }
     public ISecretStore Secrets { get; } = new CredentialStore();
     public Collector Collector { get; }
     public UiState Ui { get; } = UiState.Load();
@@ -29,11 +31,13 @@ public sealed class AppServices : IDisposable
         Database = new Database(AppPaths.Database);
         Sensors = new SensorStore(Database);
         Snapshots = new SnapshotStore(Database);
+        Processes = new ProcessStore(Database);
         Collector = new Collector(
             Database,
             new ClaudeUsageClient(Http, AppPaths.ClaudeCredentials),
             new GitHubActionsClient(Http, Secrets),
             () => new LhmSensorSource(),
+            CreateProcessSampler,
             Settings.Load(AppPaths.Settings));
         collecting = Collector.RunAsync(stop.Token);
     }
@@ -46,6 +50,8 @@ public sealed class AppServices : IDisposable
         Log.ForContext<AppServices>().Information("Settings changed: {@Settings}", settings);
         SettingsChanged?.Invoke();
     }
+
+    public ProcessSampler CreateProcessSampler() => new(new GpuProcessMemory());
 
     public void RefreshGitHub() => _ = Collector.PollGitHubAsync(stop.Token);
 

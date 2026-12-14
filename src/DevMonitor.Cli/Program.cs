@@ -8,7 +8,7 @@ Console.OutputEncoding = Encoding.UTF8;
 var root = new RootCommand("Debugging CLI for Dev Monitor. Source commands fetch live data and store nothing; "
     + "storage commands work with the app's database. The GitHub token can also be supplied through the "
     + "DEVMONITOR_GITHUB_TOKEN environment variable.");
-foreach (var command in SourceCommands.Create().Concat(StorageCommands.Create()))
+foreach (var command in SourceCommands.Create().Concat(StorageCommands.Create()).Concat(ProcessCommands.Create()))
     root.Subcommands.Add(command);
 
 try

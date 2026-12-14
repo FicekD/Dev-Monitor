@@ -17,6 +17,7 @@ public sealed class SettingsPage : UserControl
             new StartupSection(),
             GitHubToken(services),
             new RecordedSensorsView(services),
+            ProcessRecording(services),
             About());
 
     static readonly int[] Scales = [50, 75, 100, 125, 150];
@@ -45,6 +46,24 @@ public sealed class SettingsPage : UserControl
         rows.Children.Add(new FieldRow { Label = "Theme", Content = theme });
         rows.Children.Add(new FieldRow { Label = "Scale", Content = scale });
         return new Section { Title = "Appearance", Content = rows };
+    }
+
+    static readonly (int Seconds, string Title)[] RecordingIntervals =
+        [(0, "Off"), (15, "15 seconds"), (30, "30 seconds"), (60, "1 minute"), (300, "5 minutes")];
+
+    static Section ProcessRecording(AppServices services)
+    {
+        var interval = new ComboBox
+        {
+            Width = 160,
+            ItemsSource = RecordingIntervals.Select(entry => entry.Title).ToList(),
+            SelectedIndex = Array.FindIndex(RecordingIntervals, entry => entry.Seconds == services.Settings.ProcessRecordingSeconds),
+        };
+        interval.SelectionChanged += (_, _) =>
+            services.UpdateSettings(settings => settings with { ProcessRecordingSeconds = RecordingIntervals[interval.SelectedIndex].Seconds });
+        var rows = new StackPanel { Classes = { "rows" } };
+        rows.Children.Add(new FieldRow { Label = "Record every", Content = interval });
+        return new Section { Title = "Processes", Content = rows };
     }
 
     static Section GitHubToken(AppServices services)

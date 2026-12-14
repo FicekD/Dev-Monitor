@@ -1,6 +1,7 @@
 using DevMonitor.Core.Claude;
 using DevMonitor.Core.Codex;
 using DevMonitor.Core.GitHub;
+using DevMonitor.Core.Processes;
 using DevMonitor.Core.Sensors;
 using DevMonitor.Core.Storage;
 using Serilog;
@@ -12,6 +13,7 @@ public sealed class Collector(
     ClaudeUsageClient claude,
     GitHubActionsClient github,
     Func<ISensorSource>? createSensors,
+    Func<ProcessSampler> createProcesses,
     Settings settings)
 {
     public static readonly TimeSpan SensorInterval = TimeSpan.FromSeconds(5);
@@ -24,6 +26,7 @@ public sealed class Collector(
     readonly SnapshotStore snapshots = new(database);
     readonly CodexUsageClient codex = new();
     readonly SensorStore sensorStore = new(database);
+    readonly ProcessStore processStore = new(database);
     volatile ISensorSource? sensors;
     DateTimeOffset lastAggregate = DateTimeOffset.MinValue;
     bool sensorsReported;
@@ -34,6 +37,8 @@ public sealed class Collector(
     public SourceState<CodexUsage> Codex { get; private set; } = new(CodexInterval);
     public SourceState<ActionsUsage> GitHub { get; private set; } = new(GitHubInterval);
     public SourceState<IReadOnlyList<SensorReading>> Sensors { get; private set; } = new(SensorInterval);
+    public SourceState<IReadOnlyList<ProcessGroup>> Processes { get; private set; } =
+        new(TimeSpan.FromSeconds(Math.Max(1, settings.ProcessRecordingSeconds)));
 
     public IReadOnlyList<string> SensorProblems =>
         createSensors is null ? ["Hardware sensors are not supported on this platform."] : sensors?.Problems ?? [];
@@ -54,6 +59,7 @@ public sealed class Collector(
             Loop(ClaudeInterval, PollClaudeAsync, cancellationToken),
             Loop(CodexInterval, PollCodexAsync, cancellationToken),
             Loop(GitHubInterval, PollGitHubAsync, cancellationToken),
+            Task.Run(() => RunProcessesAsync(cancellationToken), cancellationToken),
         };
         if (createSensors is not null)
             loops.Add(Task.Run(() => RunSensorsAsync(createSensors, cancellationToken), cancellationToken));
@@ -86,6 +92,49 @@ public sealed class Collector(
         }
         using (sensors)
             await Loop(SensorInterval, _ => PollSensors(), cancellationToken);
+    }
+
+    // The interval is read every second so a settings change applies without a restart. The first sample after
+    // starting or switching recording back on only sets the CPU baseline and is not stored.
+    async Task RunProcessesAsync(CancellationToken cancellationToken)
+    {
+        using var sampler = createProcesses();
+        var primed = false;
+        var last = DateTimeOffset.MinValue;
+        using var timer = new PeriodicTimer(TimeSpan.FromSeconds(1));
+        do
+        {
+            var interval = TimeSpan.FromSeconds(Settings.ProcessRecordingSeconds);
+            var now = DateTimeOffset.UtcNow;
+            if (interval <= TimeSpan.Zero)
+                primed = false;
+            else if (!primed || now - last >= interval)
+            {
+                SampleProcesses(sampler, now, interval, store: primed);
+                primed = true;
+                last = now;
+            }
+        }
+        while (await timer.WaitForNextTickAsync(cancellationToken));
+    }
+
+    void SampleProcesses(ProcessSampler sampler, DateTimeOffset now, TimeSpan interval, bool store)
+    {
+        try
+        {
+            var groups = sampler.Sample();
+            if (!store)
+                return;
+            processStore.Record(now, groups);
+            Recovered("Process usage", Processes.Error);
+            Processes = Processes.Succeeded(groups, now) with { Interval = interval };
+        }
+        catch (Exception exception)
+        {
+            Failed("Process usage", Processes.Error, exception);
+            Processes = Processes.Failed(exception.Message, now);
+        }
+        Changed?.Invoke();
     }
 
     public async Task PollClaudeAsync(CancellationToken cancellationToken)

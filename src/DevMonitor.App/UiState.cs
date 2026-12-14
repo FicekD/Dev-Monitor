@@ -1,5 +1,7 @@
 using System.Text.Json;
+using System.Text.Json.Serialization;
 using DevMonitor.Core;
+using DevMonitor.Core.Storage;
 
 namespace DevMonitor.App;
 
@@ -16,6 +18,8 @@ public sealed class UiState
     public string Page { get; set; } = "dashboard";
     public Dictionary<string, string> Ranges { get; set; } = [];
     public HashSet<string> HiddenSeries { get; set; } = [];
+    [JsonConverter(typeof(JsonStringEnumConverter<ProcessMetric>))]
+    public ProcessMetric ProcessSort { get; set; } = ProcessMetric.Cpu;
     public bool LogOpen { get; set; }
     public double LogHeight { get; set; } = 240;
     public string LogLevel { get; set; } = "Information";

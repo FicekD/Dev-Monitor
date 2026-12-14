@@ -42,6 +42,13 @@ public sealed class Database
             ts INTEGER NOT NULL,
             kind TEXT NOT NULL,
             note TEXT);
+        CREATE TABLE IF NOT EXISTS process_names (
+            id INTEGER PRIMARY KEY,
+            name TEXT NOT NULL UNIQUE);
+        CREATE TABLE IF NOT EXISTS process_samples (
+            ts INTEGER NOT NULL, name_id INTEGER NOT NULL, count INTEGER NOT NULL,
+            cpu REAL NOT NULL, memory INTEGER NOT NULL, committed INTEGER NOT NULL, gpu INTEGER,
+            PRIMARY KEY (ts, name_id)) WITHOUT ROWID;
         CREATE TABLE IF NOT EXISTS meta (
             key TEXT PRIMARY KEY,
             value INTEGER NOT NULL);

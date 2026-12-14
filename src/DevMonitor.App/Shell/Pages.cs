@@ -4,6 +4,7 @@ using DevMonitor.App.GitHub;
 using DevMonitor.App.Hardware;
 using DevMonitor.App.Dashboard;
 using DevMonitor.App.Configuration;
+using DevMonitor.App.Processes;
 using DevMonitor.App.Usage;
 
 namespace DevMonitor.App.Shell;
@@ -18,6 +19,7 @@ public static class Pages
         new("llm", "LLM", "IconLlm", services => new LlmPage(services)),
         new("github", "GitHub Actions", "IconActions", services => new GitHubPage(services)),
         new("hardware", "Hardware", "IconHardware", services => new HardwarePage(services)),
+        new("processes", "Processes", "IconProcesses", services => new ProcessesPage(services)),
     ];
 
     public static readonly IReadOnlyList<PageDefinition> Footer =

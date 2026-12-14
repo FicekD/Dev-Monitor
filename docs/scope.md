@@ -7,6 +7,7 @@ Dev Monitor is a single-user tool for one PC. It starts with the system, stays i
 - **Claude usage.** Percentage used of the 5-hour and weekly limits, with reset times. The tray icon tooltip shows the 5-hour figure so a glance is enough.
 - **GitHub Actions minutes.** Usage this month against the plan's included amount ($12 on the Free plan, which is 2,000 Linux minutes), with the date the counter resets.
 - **Hardware history.** Temperatures, fan speeds, fan duty and CPU/GPU load recorded in the background, with graphs for the last 24 hours, 7 days, 30 days and the whole history.
+- **Processes.** A live table of processes grouped by name with CPU, memory, committed memory and video memory, and a history of the largest consumers, so a slowdown after a long unattended session can be traced to the process that caused it.
 - **Autostart.** Starts elevated at logon through a Task Scheduler task, without a UAC prompt.
 - **Single instance.** Launching the app again opens the window of the instance that is already running.
 - **Staleness.** Every panel shows when its data was last refreshed, and clearly marks data that is out of date instead of silently showing old numbers.
